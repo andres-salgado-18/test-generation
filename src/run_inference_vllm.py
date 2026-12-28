@@ -41,7 +41,7 @@ CONFIG_PATH = os.path.splitext(OUT_PATH)[0] + ".config.json"
 N_GENERATIONS = 5
 CHUNK = 500  # records per chunk; each chunk is flushed to disk
 TP = int(os.environ.get("TP", 2))
-MAX_TOKENS = int(os.environ.get("MAX_TOKENS", 500))
+MAX_TOKENS = int(os.environ.get("MAX_TOKENS", 1024))
 # Sampling = recommended by the Qwen2.5-Instruct authors.
 
 TEMPERATURE, TOP_P, TOP_K, REPETITION_PENALTY = 0.7, 0.8, 20, 1.05
