@@ -1,9 +1,9 @@
 """Batch inference with vLLM: N sampled generations per record, resumable.
 
-Meant to live in scripts/ of the project repo and be run from the repo root:
+Meant to live in src/ of the project repo and be run from the repo root:
 
-    python scripts/run_inference_vllm.py              # full run (resumes if interrupted)
-    LIMIT=50 python scripts/run_inference_vllm.py     # quick test
+    python src/run_inference_vllm.py              # full run (resumes if interrupted)
+    LIMIT=50 python src/run_inference_vllm.py     # quick test
 
 Setup relative to exp-setup/run.py -> generate_text():
   - same input format: model chat template, single user turn, no system prompt passed
@@ -34,7 +34,7 @@ from datetime import datetime, timezone
 from importlib.metadata import version
 
 MODEL = os.environ.get("MODEL", "Qwen/Qwen2.5-72B-Instruct")
-IN_PATH = os.environ.get("DATASET", "datasets/sensitivity_dataset.json")
+IN_PATH = os.environ.get("DATASET", "dataset/sensitivity_dataset.json")
 OUT_PATH = os.environ.get("OUT", "output/generations_qwen72b_vllm.jsonl")
 CONFIG_PATH = os.path.splitext(OUT_PATH)[0] + ".config.json"
 
@@ -42,14 +42,16 @@ N_GENERATIONS = 5
 CHUNK = 500  # records per chunk; each chunk is flushed to disk
 TP = int(os.environ.get("TP", 2))
 MAX_TOKENS = int(os.environ.get("MAX_TOKENS", 500))
-TEMPERATURE, TOP_P, TOP_K = 1.0, 1.0, -1  # pure sampling, no truncation
+# Sampling = recommended by the Qwen2.5-Instruct authors.
+
+TEMPERATURE, TOP_P, TOP_K, REPETITION_PENALTY = 0.7, 0.8, 20, 1.05
 SEED = 0
 MAX_MODEL_LEN = 8192
 
 # Settings that must be identical across runs that write to the same OUT file.
 MUST_MATCH = [
     "model", "model_revision", "dtype", "tensor_parallel_size", "n_generations",
-    "temperature", "top_p", "top_k", "max_tokens", "seed", "max_model_len", "dataset_md5",
+    "temperature", "top_p", "top_k", "repetition_penalty", "max_tokens", "seed", "max_model_len", "dataset_md5",
 ]
 # Differences here only produce a warning.
 WARN_IF_DIFFERENT = ["vllm", "torch", "gpu", "git_commit"]
@@ -123,6 +125,7 @@ def build_config(dataset_md5, n_records):
         "temperature": TEMPERATURE,
         "top_p": TOP_P,
         "top_k": TOP_K,
+        "repetition_penalty": REPETITION_PENALTY,
         "max_tokens": MAX_TOKENS,
         "seed": SEED,
         "max_model_len": MAX_MODEL_LEN,
@@ -194,6 +197,7 @@ def main():
         temperature=TEMPERATURE,
         top_p=TOP_P,
         top_k=TOP_K,
+        repetition_penalty=REPETITION_PENALTY,
         max_tokens=MAX_TOKENS,
     )
 
